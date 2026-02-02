@@ -10,18 +10,27 @@ class EmployeeProfileModel extends EmployeeProfile {
   });
 
   factory EmployeeProfileModel.fromJson(Map<String, dynamic> json) {
+    // Helper function to safely get values from the map
+    T safeGet<T>(String key, T defaultValue) {
+      return json[key] is T ? json[key] : defaultValue;
+    }
+    
+    // Safely parse nested maps
+    final workplaceData = json['workplace'] is Map<String, dynamic> ? json['workplace'] : <String, dynamic>{};
+    final scheduleData = json['schedule'] is Map<String, dynamic> ? json['schedule'] : <String, dynamic>{};
+
     return EmployeeProfileModel(
-      id: json['id'],
-      name: json['name'],
-      email: json['email'],
+      id: safeGet('id', ''),
+      name: safeGet('name', 'No Name'),
+      email: safeGet('email', 'No Email'),
       workplace: Workplace(
-        latitude: json['workplace']['latitude'],
-        longitude: json['workplace']['longitude'],
-        radius: json['workplace']['radius'],
+        latitude: (workplaceData['latitude'] as num?)?.toDouble() ?? 0.0,
+        longitude: (workplaceData['longitude'] as num?)?.toDouble() ?? 0.0,
+        radius: (workplaceData['radius'] as num?)?.toDouble() ?? 0.0,
       ),
       schedule: Schedule(
-        startTime: json['schedule']['startTime'],
-        endTime: json['schedule']['endTime'],
+        startTime: (scheduleData['startTime'] as String?) ?? 'N/A',
+        endTime: (scheduleData['endTime'] as String?) ?? 'N/A',
       ),
     );
   }

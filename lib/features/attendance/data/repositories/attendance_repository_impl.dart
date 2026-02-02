@@ -1,39 +1,60 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
 import '../../domain/entities/attendance_log.dart';
 import '../../domain/repositories/attendance_repository.dart';
+import '../models/attendance_log_model.dart';
 
 class AttendanceRepositoryImpl implements AttendanceRepository {
+  final FirebaseFirestore _firestore;
+
+  AttendanceRepositoryImpl(this._firestore);
+
   @override
   Future<List<AttendanceLog>> getAttendanceHistory(String employeeId) async {
-    // Simulate a network call
-    await Future.delayed(const Duration(milliseconds: 500));
+    final snapshot = await _firestore
+        .collection('employees')
+        .doc(employeeId)
+        .collection('attendance')
+        .orderBy('date', descending: true)
+        .get();
+    return snapshot.docs.map((doc) => AttendanceLogModel.fromFirestore(doc)).toList();
+  }
 
-    // Mock data
-    final today = DateTime.now();
-    return [
-      AttendanceLog(
-        id: 'att1',
-        date: today.subtract(const Duration(days: 2)),
-        arrivalTime: DateTime(today.year, today.month, today.day, 8, 55),
-        departureTime: DateTime(today.year, today.month, today.day, 17, 35),
-        workedHours: 8.0,
-        status: AttendanceStatus.onTime,
-      ),
-      AttendanceLog(
-        id: 'att2',
-        date: today.subtract(const Duration(days: 1)),
-        arrivalTime: DateTime(today.year, today.month, today.day, 9, 15),
-        departureTime: DateTime(today.year, today.month, today.day, 17, 30),
-        workedHours: 7.5,
-        status: AttendanceStatus.late,
-      ),
-      AttendanceLog(
-        id: 'att3',
-        date: today,
-        arrivalTime: DateTime(today.year, today.month, today.day, 8, 58),
-        departureTime: DateTime(today.year, today.month, today.day, 16, 30),
-        workedHours: 7.0,
-        status: AttendanceStatus.earlyDeparture,
-      ),
-    ];
+  @override
+  Future<AttendanceLog?> getTodayAttendance(String employeeId) async {
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final snapshot = await _firestore
+        .collection('employees')
+        .doc(employeeId)
+        .collection('attendance')
+        .where('date_str', isEqualTo: today)
+        .limit(1)
+        .get();
+
+    if (snapshot.docs.isEmpty) {
+      return null;
+    }
+    return AttendanceLogModel.fromFirestore(snapshot.docs.first);
+  }
+
+  @override
+  Future<void> addAttendanceLog({required String employeeId, required AttendanceLog log}) {
+    final model = AttendanceLogModel.fromEntity(log);
+    return _firestore
+        .collection('employees')
+        .doc(employeeId)
+        .collection('attendance')
+        .add(model.toFirestore());
+  }
+  
+  @override
+  Future<void> updateAttendanceLog({required String employeeId, required AttendanceLog log}) {
+    final model = AttendanceLogModel.fromEntity(log);
+    return _firestore
+        .collection('employees')
+        .doc(employeeId)
+        .collection('attendance')
+        .doc(log.id)
+        .update(model.toFirestore());
   }
 }

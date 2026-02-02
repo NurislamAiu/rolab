@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/employee_provider.dart';
 import 'employee_attendance_screen.dart';
-import 'package:rolab/features/auth/presentation/screens/login_screen.dart'; // For logout navigation
 
 class EmployeeProfileScreen extends StatelessWidget {
   const EmployeeProfileScreen({super.key});
@@ -10,10 +10,7 @@ class EmployeeProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<EmployeeProvider>(context);
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-
-    // We build the Scaffold here to have a consistent background color
+    
     return Scaffold(
       body: Builder(
         builder: (context) {
@@ -27,11 +24,8 @@ class EmployeeProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
               child: Column(
                 children: [
-                  // 1. Profile Header
                   _buildProfileHeader(context, profile.name, profile.email),
                   const SizedBox(height: 32),
-
-                  // 2. Info Sections
                   _buildInfoCard(
                     context,
                     title: 'Workplace Details',
@@ -52,12 +46,8 @@ class EmployeeProfileScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  
-                  // 3. Actions Section
                   _buildActionsCard(context, provider),
-
-                  // 4. Logout Button
-                   const SizedBox(height: 24),
+                  const SizedBox(height: 24),
                   _buildLogoutButton(context),
                 ],
               ),
@@ -78,7 +68,7 @@ class EmployeeProfileScreen extends StatelessWidget {
           radius: 50,
           backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
           child: Text(
-            name.substring(0, 1),
+            name.isNotEmpty ? name.substring(0, 1) : '?',
             style: textTheme.headlineLarge?.copyWith(color: Theme.of(context).colorScheme.primary),
           ),
         ),
@@ -160,25 +150,22 @@ class EmployeeProfileScreen extends StatelessWidget {
     );
   }
 
-   Widget _buildLogoutButton(BuildContext context) {
-    return OutlinedButton.icon(
-      icon: const Icon(Icons.logout),
-      label: const Text('Logout'),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: Colors.red,
-        side: const BorderSide(color: Colors.red),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+  Widget _buildLogoutButton(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        icon: const Icon(Icons.logout),
+        label: const Text('Logout'),
+        style: ElevatedButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.error, backgroundColor: Theme.of(context).colorScheme.error.withOpacity(0.1),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          padding: const EdgeInsets.symmetric(vertical: 16),
         ),
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+        onPressed: () async {
+          await Provider.of<AuthProvider>(context, listen: false).signOut();
+          // The AuthWrapper in main.dart will handle navigation.
+        },
       ),
-      onPressed: () {
-        // Navigate back to Login Screen and remove all previous routes
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-          (Route<dynamic> route) => false,
-        );
-      },
     );
   }
 }

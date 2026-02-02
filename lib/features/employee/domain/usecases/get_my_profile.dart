@@ -6,7 +6,7 @@ class GetMyProfile {
 
   GetMyProfile(this.repository);
 
-  Future<EmployeeProfile> call() async {
-    return await repository.getMyProfile();
+  Future<EmployeeProfile> call(String employeeId) async {
+    return await repository.getMyProfile(employeeId);
   }
 }

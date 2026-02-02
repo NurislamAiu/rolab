@@ -1,8 +1,34 @@
+import 'package:background_fetch/background_fetch.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:provider/provider.dart';
+import 'package:rolab/background_service.dart';
+import 'features/admin/presentation/screens/admin_home_screen.dart';
+import 'features/auth/data/repositories/auth_repository_impl.dart';
+import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
+import 'features/employee/presentation/screens/employee_home_screen.dart';
+import 'firebase_options.dart';
 
-void main() {
-  runApp(const MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  final authRepository = AuthRepositoryImpl(FirebaseAuth.instance);
+
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => AuthProvider(authRepository),
+      child: const MyApp(),
+    ),
+  );
+  
+  // Register the headless task
+  BackgroundFetch.registerHeadlessTask(backgroundFetchHeadlessTask);
 }
 
 class MyApp extends StatelessWidget {
@@ -10,17 +36,15 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A more precise color palette extracted from the logo
-    const Color primaryColor = Color(0xFF8A70E2);   // The main violet
-    const Color secondaryColor = Color(0xFF63C7EB);  // The cyan/blue
-    const Color tertiaryColor = Color(0xFFFFAA7A);   // The orange/peach accent
-    const Color backgroundColor = Color(0xFFF8F9FD); // A very light, clean background
+    const Color primaryColor = Color(0xFF8A70E2);
+    const Color secondaryColor = Color(0xFF63C7EB);
+    const Color tertiaryColor = Color(0xFFFFAA7A);
+    const Color backgroundColor = Color(0xFFF8F9FD);
 
     return MaterialApp(
       title: 'Rolab',
       theme: ThemeData(
         useMaterial3: true,
-        // We are now creating a more explicit ColorScheme
         colorScheme: ColorScheme(
           brightness: Brightness.light,
           primary: primaryColor,
@@ -36,9 +60,30 @@ class MyApp extends StatelessWidget {
           surface: Colors.white,
           onSurface: Colors.grey.shade800,
         ),
-        scaffoldBackgroundColor: backgroundColor, // Set the default background for all scaffolds
+        scaffoldBackgroundColor: backgroundColor,
       ),
-      home: const LoginScreen(),
+      home: const AuthWrapper(),
     );
+  }
+}
+
+class AuthWrapper extends StatelessWidget {
+  const AuthWrapper({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
+    final user = authProvider.user;
+
+    if (authProvider.isAuthenticated && user != null) {
+      // Проверяем email пользователя
+      if (user.email == 'rolab@gmail.com') {
+        return const AdminHomeScreen();
+      } else {
+        return EmployeeHomeScreen(employeeId: user.uid);
+      }
+    } else {
+      return const LoginScreen();
+    }
   }
 }
